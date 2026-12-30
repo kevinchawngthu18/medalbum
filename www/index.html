@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedAlbum</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe3ec;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+      --radius: 13px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.45; min-height: 100vh;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 7px 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px;
+    }
+    .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .hdr-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+    .brand {
+      display: flex; align-items: center; gap: 7px; font-weight: 700;
+      font-size: 1rem; color: var(--primary-dark); cursor: pointer; white-space: nowrap;
+    }
+    .brand-icon {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--primary);
+      color: #fff; display: grid; place-items: center; font-size: 1rem;
+    }
+    .hdr-patient {
+      display: flex; align-items: baseline; gap: 6px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem;
+    }
+    .hdr-patient span { color: var(--muted); font-size: 0.78rem; }
+
+    button, .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 6px 10px; border-radius: 9px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: 0.14s ease;
+    }
+    .icon-btn { width: 34px; height: 34px; padding: 0; font-size: 1rem; }
+    button:hover { background: #f8fafc; }
+    button.active-view { background: var(--primary-light); color: var(--primary-dark); border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .btn-recording { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .btn-sm { padding: 5px 9px; font-size: 0.79rem; }
+
+    input, textarea, select {
+      width: 100%; padding: 8px 11px; border: 1px solid var(--border);
+      border-radius: 9px; font: inherit; font-size: 0.9rem; background: #fff; color: var(--text);
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid var(--primary-light); border-color: var(--primary);
+    }
+
+    main { max-width: 1120px; margin: 0 auto; padding: 10px 12px 24px; }
+
+    .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; }
+    .toolbar-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 190px; max-width: 360px; }
+
+    .patient-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .patient-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow); cursor: pointer;
+      transition: transform 0.14s ease; display: flex; flex-direction: column;
+    }
+    .patient-card:hover { transform: translateY(-2px); }
+    .card-cover {
+      height: 118px; background: linear-gradient(135deg, #ccfbf1, #e0f2fe);
+      display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+    }
+    .card-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-placeholder { font-size: 2rem; font-weight: 700; color: var(--primary-dark); opacity: 0.75; }
+    .badge-bed {
+      position: absolute; top: 8px; right: 8px; background: rgba(15, 23, 42, 0.78);
+      color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+    }
+    .card-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .card-title { font-weight: 700; font-size: 0.98rem; }
+    .card-meta { color: var(--muted); font-size: 0.8rem; }
+    .card-footer {
+      margin-top: auto; padding-top: 7px; display: flex; justify-content: space-between;
+      border-top: 1px solid #f1f5f9; font-size: 0.76rem; color: var(--muted);
+    }
+    .patient-list { display: flex; flex-direction: column; gap: 8px; }
+    .patient-list .patient-card { flex-direction: row; align-items: center; }
+    .patient-list .card-cover { width: 68px; height: 68px; border-radius: 9px; margin: 8px 0 8px 10px; flex-shrink: 0; }
+    .patient-list .badge-bed { display: none; }
+    .patient-list .card-footer { border-top: none; padding-top: 2px; justify-content: flex-start; gap: 14px; }
+    .patient-strip { display: flex; flex-direction: column; gap: 5px; }
+    .patient-strip .patient-card { flex-direction: row; align-items: center; border-radius: 9px; box-shadow: none; }
+    .patient-strip .card-cover { width: 36px; height: 36px; border-radius: 7px; margin: 5px 0 5px 8px; flex-shrink: 0; }
+    .patient-strip .avatar-placeholder { font-size: 0.9rem; }
+    .patient-strip .badge-bed, .patient-strip .card-footer { display: none; }
+    .patient-strip .card-body { padding: 6px 10px; flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+
+    .sub-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; margin-bottom: 8px; padding: 6px 8px;
+      background: rgba(255,255,255,0.78); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .day-strip { display: flex; gap: 5px; overflow-x: auto; flex: 1; min-width: 140px; }
+    .day-chip {
+      flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem;
+      font-weight: 600; border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+    }
+    .day-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; background: var(--primary-light); color: var(--primary-dark);
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
+      border-radius: 999px; font-size: 0.74rem; font-weight: 700; border: 1px solid transparent; cursor: pointer;
+    }
+    .st-Pending { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .st-Done { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .st-Not\ Done { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .st-Withheld { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
+
+    .order-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--shadow); touch-action: none; user-select: none;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .order-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .order-meta-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .order-date { font-weight: 800; font-size: 0.96rem; color: var(--primary-dark); }
+    .order-counter { font-size: 0.76rem; color: var(--muted); font-weight: 700; background: #f1f5f9; padding: 2px 7px; border-radius: 999px; }
+
+    .status-drawer {
+      display: none; gap: 8px; flex-wrap: wrap; align-items: center;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .status-drawer.open { display: flex; }
+    .status-drawer select { width: auto; padding: 4px 8px; font-size: 0.82rem; }
+    .status-drawer input { flex: 1; min-width: 160px; padding: 4px 8px; font-size: 0.82rem; }
+
+    .order-text {
+      white-space: pre-wrap; font-size: 0.95rem; color: #1e293b;
+      margin-bottom: 10px; background: #f8fafc; padding: 10px 12px;
+      border-radius: 9px; border-left: 3px solid var(--primary);
+    }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .photo-tile {
+      position: relative; border-radius: 9px; overflow: hidden;
+      border: 1px solid var(--border); background: #0f172a;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .photo-tile img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
+    .photo-tile.thumb { aspect-ratio: 1 / 1; cursor: pointer; }
+    .photo-tile.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-tile.maximized { grid-column: 1 / -1; width: 100%; max-height: 76vh; display: flex; align-items: center; justify-content: center; }
+    .photo-tile.maximized img { width: 100%; max-height: 76vh; object-fit: contain; display: block; }
+    .photo-controls { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 5; }
+    .photo-controls button {
+      padding: 3px 7px; font-size: 0.72rem; border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .media-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .media-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; font-size: 0.82rem;
+    }
+    .media-item audio { height: 32px; flex: 1; min-width: 180px; }
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+    .video-card { background: #0f172a; border-radius: 9px; overflow: hidden; border: 1px solid var(--border); }
+    .video-card video { width: 100%; max-height: 300px; display: block; background: #000; }
+    .video-caption { padding: 5px 9px; color: #e2e8f0; font-size: 0.75rem; }
+
+    .detail-pop-card {
+      background: var(--surface); width: 100%; max-width: 520px; border-radius: 15px;
+      padding: 18px; box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28); max-height: 88vh; overflow-y: auto;
+    }
+    .detail-pop-top { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+    .profile-avatar {
+      width: 68px; height: 68px; border-radius: 12px; overflow: hidden;
+      background: var(--primary-light); display: grid; place-items: center;
+      font-size: 1.5rem; font-weight: 700; color: var(--primary-dark); flex-shrink: 0;
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 0.85rem; color: #334155; }
+    .meta-item strong { color: var(--muted); }
+    .storage-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+      background: #f8fafc; border: 1px solid var(--border); font-size: 0.8rem;
+    }
+    .storage-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--muted); font-weight: 600; }
+    .storage-track { height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .storage-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.25s ease; }
+    .storage-fill.warn { background: var(--warn); }
+    .storage-fill.crit { background: var(--danger); }
+    .detail-pop-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    .share-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .select-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; margin: 10px 0; }
+    .select-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+      border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: #f8fafc;
+    }
+    .select-row.checked { border-color: var(--primary); background: var(--primary-light); }
+    .select-row input { width: auto; }
+    .qr-panel {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc;
+    }
+    .qr-panel canvas { background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+    .code-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.25rem; font-weight: 800; letter-spacing: 0.14em;
+      padding: 6px 14px; border-radius: 9px; background: #fff; border: 1px solid var(--border);
+    }
+    .scanner-box video { width: 100%; max-height: 42vh; background: #000; border-radius: 10px; }
+
+    .media-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .recorder-box { border: 1px dashed #cbd5e1; background: #f8fafc; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .recorder-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rec-status { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; border-radius: 15px; padding: 20px; }
+    .modal h2 { font-size: 1.12rem; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .preview-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 6px; }
+    .preview-row img { width: 62px; height: 62px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); }
+
+    .camera-box video { width: 100%; max-height: 58vh; background: #000; border-radius: 10px; }
+    .lightbox { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.96); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 12px; z-index: 200; }
+    .lightbox.open { display: flex; }
+    .lightbox-top { width: 96vw; display: flex; justify-content: space-between; align-items: center; color: #e2e8f0; margin-bottom: 8px; }
+    .lightbox img { width: 96vw; height: 87vh; object-fit: contain; border-radius: 8px; }
+
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 600; z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.18s;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; padding: 34px 16px; background: var(--surface); border: 2px dashed var(--border); border-radius: var(--radius); color: var(--muted); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) { .form-grid, .meta-grid { grid-template-columns: 1fr; } }
+    @media print {
+      header, .sub-bar, .photo-controls, .no-print { display: none !important; }
+      body { background: #fff; }
+      .order-card { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-left">
+    <div id="homeBrand" class="brand" onclick="showHome()">
+      <div class="brand-icon">+</div>
+      <span>MedAlbum</span>
+    </div>
+    <button id="backBtn" class="icon-btn hidden" onclick="showHome()" title="Patients">←</button>
+    <div id="hdrPatient" class="hdr-patient hidden"></div>
+  </div>
+
+  <div id="homeActions" class="hdr-right no-print">
+    <button class="btn-primary btn-sm" onclick="openPatientModal()">+ Patient</button>
+    <button class="icon-btn" onclick="openShareModal('select')" title="Share / Receive">⇄</button>
+    <button class="icon-btn" onclick="exportAllPatients()" title="Export All">⬇</button>
+    <label class="btn icon-btn" style="cursor:pointer;" title="Import JSON">
+      ⬆<input type="file" accept=".json" onchange="importData(event);" hidden />
+    </label>
+  </div>
+
+  <div id="patientActions" class="hdr-right hidden no-print">
+    <button class="btn-primary icon-btn" onclick="openOrderModal()" title="Add Order">+</button>
+    <button class="icon-btn" onclick="openShareModal('select', activePatientId)" title="Share Patient">⇄</button>
+    <button id="btnToggleFilters" class="icon-btn" onclick="toggleFilterBar()" title="Days & Filters">⫶</button>
+    <button class="icon-btn" onclick="openDetailsPopup()" title="Patient Details">👤</button>
+  </div>
+</header>
+
+<main>
+  <section id="homeView">
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="search" id="searchInput" placeholder="Search name, CR, IP, bed, diagnosis..." oninput="currentPage=1; renderPatients();" />
+      </div>
+      <div class="toolbar-group">
+        <button id="viewGridBtn" class="icon-btn active-view" onclick="setViewMode('grid')" title="Grid">⊞</button>
+        <button id="viewListBtn" class="icon-btn" onclick="setViewMode('list')" title="List">☰</button>
+        <button id="viewStripBtn" class="icon-btn" onclick="setViewMode('strip')" title="Strip">≡</button>
+        <select id="pageSizeSelect" onchange="currentPage=1; renderPatients();" style="width:auto; padding:5px 8px; font-size:0.82rem;">
+          <option value="6">6</option>
+          <option value="12" selected>12</option>
+          <option value="24">24</option>
+          <option value="all">All</option>
+        </select>
+        <span style="color:var(--muted); font-size:0.82rem;" id="patientCount"></span>
+      </div>
+    </div>
+    <div id="patientContainer" class="patient-grid"></div>
+    <div id="paginationBar" class="pagination"></div>
+  </section>
+
+  <section id="detailView" class="hidden">
+    <div id="filterBar" class="sub-bar hidden no-print">
+      <div id="dayStrip" class="day-strip"></div>
+      <div class="toolbar-group">
+        <select id="categoryFilter" onchange="orderIndex=0; renderOrders();" style="width:auto; padding:4px 8px; font-size:0.8rem;">
+          <option value="All">All Types</option>
+          <option>General</option><option>Medication</option><option>Lab</option>
+          <option>Imaging</option><option>Procedure</option><option>Progress Note</option>
+        </select>
+        <select id="statusFilter" onchange="orderIndex=0; renderOrders();" style="width:auto; padding:4px 8px; font-size:0.8rem;">
+          <option value="All">All Status</option>
+          <option>Pending</option><option>Done</option><option>Not Done</option><option>Withheld</option>
+        </select>
+      </div>
+    </div>
+    <div id="ordersStage"></div>
+  </section>
+</main>
+
+<!-- SHARE / RECEIVE MODAL -->
+<div id="shareModal" class="modal-backdrop" onclick="if(event.target===this) closeShareModal()">
+  <div class="modal">
+    <div class="share-tabs">
+      <button type="button" id="tabShareBtn" class="btn-sm active-view" onclick="switchShareTab('select')">Send Cards</button>
+      <button type="button" id="tabReceiveBtn" class="btn-sm" onclick="switchShareTab('receive')">Receive</button>
+    </div>
+
+    <div id="shareSelectView">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:0.85rem; color:var(--muted);" id="shareSelCount">0 selected</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-sm" onclick="toggleSelectAllShare(true)">All</button>
+          <button type="button" class="btn-sm" onclick="toggleSelectAllShare(false)">Clear</button>
+        </div>
+      </div>
+      <div id="sharePatientList" class="select-list"></div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeShareModal()">Cancel</button>
+        <button type="button" class="btn-primary" id="sendSelectedBtn" onclick="startSendTransfer()">Send</button>
+      </div>
+    </div>
+
+    <div id="shareQrView" class="hidden">
+      <div class="qr-panel">
+        <canvas id="qrCanvas" width="210" height="210"></canvas>
+        <div class="code-readout" id="transferCodeText">—</div>
+        <div style="font-size:0.78rem; color:var(--muted); text-align:center;" id="relayStatusText">Staging full media bundle…</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <button type="button" class="btn-sm" onclick="copyTransferCode()">Copy Code</button>
+          <button type="button" class="btn-sm" onclick="shareStagedBundleVia()">Share Full Bundle via…</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="switchShareTab('select')">← Back</button>
+        <button type="button" class="btn-primary" onclick="closeShareModal()">Done</button>
+      </div>
+    </div>
+
+    <div id="shareReceiveView" class="hidden">
+      <div class="scanner-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:0.88rem;">Scan QR Code</strong>
+          <button type="button" class="btn-sm" id="scanToggleBtn" onclick="toggleQrScanner()">📷 Scan QR</button>
+        </div>
+        <video id="qrVideo" class="hidden" autoplay playsinline muted></video>
+      </div>
+      <div class="form-group" style="margin-top:12px;">
+        <label>Or Type Transfer Code</label>
+        <div style="display:flex; gap:8px;">
+          <input id="receiveCodeInput" placeholder="e.g., MA-8F3K2P" style="text-transform:uppercase; font-family:monospace; font-weight:700;" />
+          <button type="button" class="btn-primary btn-sm" onclick="fetchByCode()">Fetch</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Or Import Full Bundle File (Offline / LAN Fallback)</label>
+        <input type="file" accept=".json" onchange="importData(event); closeShareModal();" />
+      </div>
+      <div id="receiveStatusMsg" style="font-size:0.82rem; color:var(--muted);"></div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeShareModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="detailsPopup" class="modal-backdrop" onclick="if(event.target===this) closeModal('detailsPopup')">
+  <div id="detailsPopupContent" class="detail-pop-card"></div>
+</div>
+
+<div id="patientModal" class="modal-backdrop">
+  <div class="modal">
+    <h2 id="patientModalTitle">Add Patient</h2>
+    <form id="patientForm" onsubmit="savePatient(event)">
+      <input type="hidden" id="pId" />
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input id="pName" required /></div>
+        <div class="form-group"><label>Occupation</label><input id="pOccupation" /></div>
+        <div class="form-group"><label>CR Number</label><input id="pCrNo" /></div>
+        <div class="form-group"><label>IP Number</label><input id="pIpNo" /></div>
+        <div class="form-group"><label>Age</label><input id="pAge" /></div>
+        <div class="form-group"><label>Gender</label><select id="pGender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="form-group"><label>Contact Number</label><input type="tel" id="pContact" /></div>
+        <div class="form-group"><label>Ward / Bed No.</label><input id="pBed" /></div>
+        <div class="form-group"><label>Date of Admission</label><input type="date" id="pAdmissionDate" /></div>
+        <div class="form-group">
+          <label>Mode of Admission</label>
+          <select id="pAdmissionMode">
+            <option value="">Select</option><option>OPD</option><option>ED</option>
+            <option>Trans in from other ward or department</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Address</label><textarea id="pAddress" rows="2"></textarea></div>
+      <div class="form-group"><label>Primary Diagnosis</label><input id="pDiagnosis" /></div>
+      <div class="form-group"><label>Allergies / Key Notes</label><textarea id="pNotes" rows="2"></textarea></div>
+      <div class="form-group">
+        <label>Patient Photo</label>
+        <div class="media-actions">
+          <button type="button" class="btn-sm" onclick="openCamera('photo')">📷 Capture</button>
+          <label class="btn btn-sm" style="cursor:pointer;">📁 Upload<input type="file" id="pPhotoInput" accept="image/*" onchange="previewSinglePhoto(event)" hidden /></label>
+        </div>
+        <div id="pPhotoPreview" class="preview-row"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeModal('patientModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="orderModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>Daily Doctor's Order</h2>
+    <form id="orderForm" onsubmit="saveOrder(event)">
+      <div class="form-grid">
+        <div class="form-group"><label>Date *</label><input type="date" id="oDate" required /></div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="oCategory">
+            <option>General</option><option>Medication</option><option>Lab</option>
+            <option>Imaging</option><option>Procedure</option><option>Progress Note</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Doctor</label><input id="oDoctor" /></div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="oStatus"><option>Pending</option><option>Done</option><option>Not Done</option><option>Withheld</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Orders / Notes</label><textarea id="oText" rows="3"></textarea></div>
+      <div class="form-group"><label>Status Remarks</label><input id="oStatusNote" /></div>
+      <div class="form-group">
+        <label>Photos</label>
+        <div class="media-actions">
+          <button type="button" class="btn-sm" onclick="openCamera('photo')">📷 Capture</button>
+          <label class="btn btn-sm" style="cursor:pointer;">🖼 Photos<input type="file" id="oPhotosInput" accept="image/*" multiple onchange="previewOrderPhotos(event)" hidden /></label>
+        </div>
+        <div id="oPhotosPreview" class="preview-row"></div>
+      </div>
+      <div class="form-group">
+        <label>Voice & Audio</label>
+        <div class="recorder-box">
+          <div class="recorder-controls">
+            <button type="button" id="recToggleBtn" onclick="toggleRecording()">🎙 Record</button>
+            <label class="btn btn-sm" style="cursor:pointer;">🎵 Audio<input type="file" id="oAudioInput" accept="audio/*" multiple onchange="handleAudioFiles(event)" hidden /></label>
+            <span class="rec-status" id="recStatus">Ready</span>
+          </div>
+          <div id="oAudioPreview" class="media-list"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Video (Capture or Upload)</label>
+        <div class="media-actions">
+          <button type="button" class="btn-sm" onclick="openCamera('video')">🎥 Record Video</button>
+          <label class="btn btn-sm" style="cursor:pointer;">🎬 Upload<input type="file" id="oVideoInput" accept="video/*" multiple onchange="handleVideoFiles(event)" hidden /></label>
+        </div>
+        <div id="oVideoPreview" class="media-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="cancelOrderModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="cameraModal" class="modal-backdrop">
+  <div class="modal camera-box">
+    <h2 id="cameraTitle">Capture Photo</h2>
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <canvas id="cameraCanvas" class="hidden"></canvas>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" onclick="switchCamera()">↻ Flip</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" onclick="closeCamera()">Cancel</button>
+        <button type="button" class="btn-primary" id="cameraActionBtn" onclick="handleCameraAction()">📷 Snap</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <div class="lightbox-top">
+    <span id="lightboxCaption"></span>
+    <button class="btn-sm" onclick="closeLightbox()">✕</button>
+  </div>
+  <img id="lightboxImg" src="" alt="Full view" />
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const DB_NAME = 'MedAlbumDB_v8';
+  const STORE_NAME = 'patients';
+  const LEGACY_KEYS = ['medalbum_data_v7','medalbum_data_v6','medalbum_data_v5','medalbum_data_v4','medalbum_data_v3','medalbum_data_v2','medalbum_data_v1'];
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const RELAY_BASE = 'https://kvdb.io/MedAlbumRelayV1';
+
+  let db = null;
+  let data = [];
+  let activePatientId = null;
+  let activeDay = null;
+  let orderIndex = 0;
+  let viewMode = 'grid';
+  let currentPage = 1;
+  let filterBarOpen = false;
+  let openStatusDrawerOrderId = null;
+  let suppressNextPhotoTap = false;
+
+  let selectedShareIds = new Set();
+  let stagedBundle = null;
+  let qrStream = null;
+  let qrScanTimer = null;
+
+  let tempPatientPhoto = null, tempOrderPhotos = [], tempOrderAudios = [], tempOrderVideos = [];
+  let audioRecorder = null, audioChunks = [], isRecordingAudio = false;
+  let cameraStream = null, cameraMode = 'photo', cameraTarget = 'order', facingMode = 'environment';
+  let videoRecorder = null, videoChunks = [], isRecordingVideo = false;
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      };
+      req.onsuccess = e => resolve(e.target.result);
+      req.onerror = e => reject(e.target.error);
+    });
+  }
+  function idbGetAll() {
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function idbPut(patient) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(patient);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  function idbDelete(id) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const req = tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(req.error || tx.error);
+    });
+  }
+  function idbReplaceAll(patients) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      patients.forEach(p => store.put(p));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function migrateLegacyLocalStorageIfNeeded() {
+    if (data.length > 0) return;
+    for (const key of LEGACY_KEYS) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) {
+          await idbReplaceAll(parsed);
+          data = parsed;
+          showToast(`Migrated ${parsed.length} patient(s) to IndexedDB`);
+          return;
+        }
+      } catch {}
+    }
+  }
+
+  async function initStorage() {
+    try {
+      db = await openDB();
+      data = await idbGetAll();
+      await migrateLegacyLocalStorageIfNeeded();
+      data.sort((a, b) => (b.updatedAt || b.id || '').localeCompare(a.updatedAt || a.id || ''));
+    } catch (err) { console.error(err); }
+    renderPatients();
+  }
+
+  async function savePatientRecord(patient) {
+    patient.updatedAt = new Date().toISOString();
+    if (db) { try { await idbPut(patient); } catch { alert('IndexedDB write failed.'); } }
+  }
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return '—';
+    if (bytes < 1024) return `${bytes} B`;
+    const units = ['KB','MB','GB','TB']; let val = bytes/1024, i = 0;
+    while (val >= 1024 && i < units.length-1) { val /= 1024; i++; }
+    return `${val.toFixed(val>=100?0:val>=10?1:2)} ${units[i]}`;
+  }
+  async function refreshStorageReadout() {
+    const el = document.getElementById('storageReadout'); if (!el) return;
+    let est = null;
+    if (navigator.storage?.estimate) { try { est = await navigator.storage.estimate(); } catch {} }
+    if (!est || typeof est.usage !== 'number' || !est.quota) {
+      el.innerHTML = `<div class="storage-head"><span>IndexedDB Storage</span><span>Estimate unavailable</span></div>`; return;
+    }
+    const pct = Math.min(100, (est.usage/est.quota)*100);
+    const cls = pct>=90?'crit':pct>=75?'warn':'';
+    el.innerHTML = `<div class="storage-head"><span>IndexedDB: ${formatBytes(est.usage)} / ${formatBytes(est.quota)}</span><span>${pct.toFixed(pct<1?2:1)}%</span></div><div class="storage-track"><div class="storage-fill ${cls}" style="width:${pct.toFixed(1)}%"></div></div>`;
+  }
+
+  function drawCodeQR(canvas, text) {
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    const N = 25;
+    const cell = Math.floor((size - 24) / N);
+    const offset = Math.floor((size - cell * N) / 2);
+    const grid = Array.from({length:N}, () => Array(N).fill(0));
+
+    const drawFinder = (r0, c0) => {
+      for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue;
+        const on = (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
+                   (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
+                   (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+        grid[rr][cc] = on ? 1 : 0;
+      }
+    };
+    drawFinder(0, 0); drawFinder(0, N-7); drawFinder(N-7, 0);
+
+    const bytes = new TextEncoder().encode(text);
+    let bitIdx = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const inFinder = (r < 8 && c < 8) || (r < 8 && c >= N-8) || (r >= N-8 && c < 8);
+      if (inFinder) continue;
+      const b = bytes[Math.floor(bitIdx / 8) % bytes.length] || 0;
+      const bit = (b >> (7 - (bitIdx % 8))) & 1;
+      grid[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+      bitIdx++;
+    }
+
+    ctx.fillStyle = '#0f172a';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (grid[r][c]) ctx.fillRect(offset + c*cell, offset + r*cell, cell, cell);
+    }
+  }
+
+  function openShareModal(tab = 'select', preselectId = null) {
+    selectedShareIds = new Set(preselectId ? [preselectId] : []);
+    stagedBundle = null;
+    switchShareTab(tab);
+    renderSharePatientList();
+    document.getElementById('shareModal').classList.add('open');
+  }
+
+  function switchShareTab(tab) {
+    stopQrScanner();
+    document.getElementById('tabShareBtn').classList.toggle('active-view', tab !== 'receive');
+    document.getElementById('tabReceiveBtn').classList.toggle('active-view', tab === 'receive');
+    document.getElementById('shareSelectView').classList.toggle('hidden', tab !== 'select');
+    document.getElementById('shareQrView').classList.toggle('hidden', tab !== 'qr');
+    document.getElementById('shareReceiveView').classList.toggle('hidden', tab !== 'receive');
+  }
+
+  function renderSharePatientList() {
+    document.getElementById('shareSelCount').textContent = `${selectedShareIds.size} selected`;
+    document.getElementById('sendSelectedBtn').disabled = selectedShareIds.size === 0;
+    const box = document.getElementById('sharePatientList');
+    if (!data.length) { box.innerHTML = `<div class="empty">No patients to share.</div>`; return; }
+    box.innerHTML = data.map(p => {
+      const checked = selectedShareIds.has(p.id);
+      const ids = [p.crNo?`CR:${p.crNo}`:'', p.ipNo?`IP:${p.ipNo}`:''].filter(Boolean).join(' · ');
+      return `
+        <label class="select-row ${checked?'checked':''}">
+          <input type="checkbox" ${checked?'checked':''} onchange="toggleSharePatient('${p.id}', this.checked)" />
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:0.9rem;">${escapeHtml(p.name)}</div>
+            <div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(ids||'—')} · ${(p.orders||[]).length} orders</div>
+          </div>
+        </label>`;
+    }).join('');
+  }
+
+  function toggleSharePatient(id, isChecked) { isChecked ? selectedShareIds.add(id) : selectedShareIds.delete(id); renderSharePatientList(); }
+  function toggleSelectAllShare(all) { selectedShareIds = all ? new Set(data.map(p => p.id)) : new Set(); renderSharePatientList(); }
+  function makeTransferCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = 'MA-';
+    for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+
+  async function startSendTransfer() {
+    const patients = data.filter(p => selectedShareIds.has(p.id));
+    if (!patients.length) return;
+    const code = makeTransferCode();
+    stagedBundle = { type: 'medalbum_transfer', code, exportedAt: new Date().toISOString(), patients };
+    document.getElementById('transferCodeText').textContent = code;
+    drawCodeQR(document.getElementById('qrCanvas'), `MEDALBUM:${code}`);
+    switchShareTab('qr');
+
+    const statusEl = document.getElementById('relayStatusText');
+    statusEl.textContent = 'Staging full bundle (text, photos, audio, video)…';
+    try {
+      const res = await fetch(`${RELAY_BASE}/${encodeURIComponent(code)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(stagedBundle)
+      });
+      statusEl.textContent = res.ok
+        ? 'Ready — scan QR or enter code on receiver device.'
+        : 'Relay unavailable — use "Share Full Bundle via…" below.';
+    } catch {
+      statusEl.textContent = 'Offline mode — use "Share Full Bundle via…" so no media is lost.';
+    }
+  }
+
+  function copyTransferCode() {
+    const code = document.getElementById('transferCodeText').textContent;
+    navigator.clipboard?.writeText(code).then(() => showToast('Code copied'));
+  }
+
+  async function shareStagedBundleVia() {
+    if (!stagedBundle) return;
+    const filename = `medalbum-transfer-${stagedBundle.code}.json`;
+    const jsonText = JSON.stringify(stagedBundle, null, 2);
+    const file = new File([jsonText], filename, { type: 'application/json' });
+
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      try {
+        await navigator.share({
+          title: `MedAlbum Bundle (${stagedBundle.code})`,
+          text: `MedAlbum patient transfer code: ${stagedBundle.code}`,
+          files: [file]
+        });
+        showToast('Shared');
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    downloadJson(stagedBundle, filename);
+    showToast('Downloaded — share from Files');
+  }
+
+  async function toggleQrScanner() {
+    const video = document.getElementById('qrVideo');
+    const btn = document.getElementById('scanToggleBtn');
+    if (qrStream) { stopQrScanner(); btn.textContent = '📷 Scan QR'; return; }
+    if (!navigator.mediaDevices?.getUserMedia) return alert('Camera unavailable.');
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = qrStream;
+      video.classList.remove('hidden');
+      btn.textContent = '■ Stop Scan';
+      const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+      const statusEl = document.getElementById('receiveStatusMsg');
+      statusEl.textContent = detector ? 'Point camera at QR code…' : 'Scanner preview active — type the code shown on sender screen.';
+      if (detector) {
+        qrScanTimer = setInterval(async () => {
+          if (!qrStream || video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes.length) {
+              const raw = codes[0].rawValue || '';
+              const code = raw.replace(/^MEDALBUM:/i, '').trim().toUpperCase();
+              document.getElementById('receiveCodeInput').value = code;
+              stopQrScanner(); btn.textContent = '📷 Scan QR';
+              fetchByCode();
+            }
+          } catch {}
+        }, 450);
+      }
+    } catch { alert('Camera permission denied.'); }
+  }
+
+  function stopQrScanner() {
+    clearInterval(qrScanTimer); qrScanTimer = null;
+    if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+    const video = document.getElementById('qrVideo');
+    if (video) { video.srcObject = null; video.classList.add('hidden'); }
+  }
+
+  async function fetchByCode() {
+    const code = document.getElementById('receiveCodeInput').value.trim().toUpperCase();
+    const statusEl = document.getElementById('receiveStatusMsg');
+    if (!code) return;
+    statusEl.textContent = 'Fetching bundle…';
+    try {
+      const res = await fetch(`${RELAY_BASE}/${encodeURIComponent(code)}`);
+      if (!res.ok) { statusEl.textContent = 'Code not found or expired. Use the bundle file picker above.'; return; }
+      const bundle = await res.json();
+      const incoming = Array.isArray(bundle?.patients) ? bundle.patients : [];
+      if (!incoming.length) { statusEl.textContent = 'Bundle empty.'; return; }
+      await mergeIncomingPatients(incoming);
+      statusEl.textContent = `Received ${incoming.length} patient(s) with full media.`;
+      closeShareModal();
+    } catch {
+      statusEl.textContent = 'Network unreachable — import the .json bundle file above.';
+    }
+  }
+
+  function closeShareModal() { stopQrScanner(); closeModal('shareModal'); }
+
+  function formatDMY(iso) {
+    if (!iso) return '—';
+    const [y, m, d] = iso.split('-');
+    const mi = parseInt(m, 10) - 1;
+    return (!y || isNaN(mi) || !d) ? iso : `${String(d).padStart(2,'0')}-${MONTHS[mi]||m}-${y}`;
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 1300);
+  }
+  function escapeHtml(s='') {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function compressDataUrl(dataUrl, maxW=1100, quality=0.74) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = rej; img.src = dataUrl;
+    });
+  }
+  function fileToDataUrl(file) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
+  }
+
+  function setViewMode(mode) {
+    viewMode = mode;
+    ['grid','list','strip'].forEach(m => document.getElementById('view'+m[0].toUpperCase()+m.slice(1)+'Btn').classList.toggle('active-view', m===mode));
+    renderPatients();
+  }
+
+  function showHome() {
+    activePatientId = null;
+    document.getElementById('detailView').classList.add('hidden');
+    document.getElementById('homeView').classList.remove('hidden');
+    document.getElementById('homeBrand').classList.remove('hidden');
+    document.getElementById('backBtn').classList.add('hidden');
+    document.getElementById('hdrPatient').classList.add('hidden');
+    document.getElementById('homeActions').classList.remove('hidden');
+    document.getElementById('patientActions').classList.add('hidden');
+    renderPatients();
+  }
+
+  function openPatient(id) {
+    const p = data.find(x => x.id === id); if (!p) return;
+    activePatientId = id; openStatusDrawerOrderId = null;
+    const days = getDaysDesc(p); activeDay = days[0] || null; orderIndex = 0;
+
+    document.getElementById('homeView').classList.add('hidden');
+    document.getElementById('detailView').classList.remove('hidden');
+    document.getElementById('homeBrand').classList.add('hidden');
+    document.getElementById('backBtn').classList.remove('hidden');
+    document.getElementById('hdrPatient').classList.remove('hidden');
+    document.getElementById('homeActions').classList.add('hidden');
+    document.getElementById('patientActions').classList.remove('hidden');
+
+    document.getElementById('categoryFilter').value = 'All';
+    document.getElementById('statusFilter').value = 'All';
+    filterBarOpen = false;
+    document.getElementById('filterBar').classList.add('hidden');
+    document.getElementById('btnToggleFilters').classList.remove('active-view');
+
+    renderHeaderPatient(p); renderDayStrip(p); renderOrders();
+  }
+
+  function renderHeaderPatient(p) {
+    const meta = [p.crNo?`CR:${p.crNo}`:'', p.ipNo?`IP:${p.ipNo}`:'', p.bed||''].filter(Boolean).join(' · ');
+    document.getElementById('hdrPatient').innerHTML = `<strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(meta)}</span>`;
+  }
+
+  function openDetailsPopup() {
+    const p = data.find(x => x.id === activePatientId); if (!p) return;
+    const initials = (p.name||'?').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+    document.getElementById('detailsPopupContent').innerHTML = `
+      <div class="detail-pop-top">
+        <div class="profile-avatar">${p.photo ? `<img src="${p.photo}" onclick="openLightbox('${p.photo}','${escapeHtml(p.name)}')" style="cursor:zoom-in;">` : escapeHtml(initials)}</div>
+        <div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:1.1rem;">${escapeHtml(p.name)}</div>${p.diagnosis?`<span class="tag" style="margin-top:4px;">${escapeHtml(p.diagnosis)}</span>`:''}</div>
+        <button class="icon-btn" onclick="closeModal('detailsPopup')">✕</button>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item"><strong>CR No.:</strong> ${escapeHtml(p.crNo||'—')}</div>
+        <div class="meta-item"><strong>IP No.:</strong> ${escapeHtml(p.ipNo||'—')}</div>
+        <div class="meta-item"><strong>Age/Sex:</strong> ${escapeHtml([p.age?p.age+'y':'',p.gender].filter(Boolean).join('/')||'—')}</div>
+        <div class="meta-item"><strong>Occupation:</strong> ${escapeHtml(p.occupation||'—')}</div>
+        <div class="meta-item"><strong>Contact:</strong> ${escapeHtml(p.contact||'—')}</div>
+        <div class="meta-item"><strong>Ward/Bed:</strong> ${escapeHtml(p.bed||'—')}</div>
+        <div class="meta-item"><strong>Admission:</strong> ${formatDMY(p.admissionDate)}</div>
+        <div class="meta-item"><strong>Mode:</strong> ${escapeHtml(p.admissionMode||'—')}</div>
+      </div>
+      ${p.address?`<div class="meta-item" style="margin-top:8px;"><strong>Address:</strong> ${escapeHtml(p.address)}</div>`:''}
+      ${p.notes?`<div class="meta-item" style="margin-top:4px;"><strong>Notes:</strong> ${escapeHtml(p.notes)}</div>`:''}
+      <div id="storageReadout" class="storage-box"><div class="storage-head"><span>IndexedDB Storage</span><span>Checking…</span></div><div class="storage-track"><div class="storage-fill"></div></div></div>
+      <div class="detail-pop-actions">
+        <button class="btn-sm" onclick="closeModal('detailsPopup'); editCurrentPatient();">✎ Edit</button>
+        <button class="btn-sm" onclick="closeModal('detailsPopup'); openShareModal('select', activePatientId);">⇄ Share</button>
+        <button class="btn-sm" onclick="exportCurrentPatient();">⬇ Export</button>
+        <button class="btn-sm" onclick="closeModal('detailsPopup'); window.print();">🖨 Print</button>
+        <button class="btn-danger btn-sm" onclick="closeModal('detailsPopup'); deleteCurrentPatient();">🗑 Delete</button>
+      </div>`;
+    document.getElementById('detailsPopup').classList.add('open');
+    refreshStorageReadout();
+  }
+
+  function toggleFilterBar() {
+    filterBarOpen = !filterBarOpen;
+    document.getElementById('filterBar').classList.toggle('hidden', !filterBarOpen);
+    document.getElementById('btnToggleFilters').classList.toggle('active-view', filterBarOpen);
+  }
+  function getDaysDesc(p) { return Array.from(new Set((p.orders||[]).map(o=>o.date).filter(Boolean))).sort((a,b)=>b.localeCompare(a)); }
+  function renderDayStrip(p) {
+    const days = getDaysDesc(p);
+    document.getElementById('dayStrip').innerHTML = days.map(d => `<button type="button" class="day-chip ${activeDay===d?'active':''}" onclick="selectDay('${d}')">${formatDMY(d)}</button>`).join('');
+  }
+  function selectDay(d) { activeDay=d; orderIndex=0; openStatusDrawerOrderId=null; const p=data.find(x=>x.id===activePatientId); if(p)renderDayStrip(p); renderOrders(); }
+  function stepDay(delta) {
+    const p=data.find(x=>x.id===activePatientId); if(!p)return;
+    const asc=[...getDaysDesc(p)].sort((a,b)=>a.localeCompare(b)); if(!asc.length)return;
+    const next=asc.indexOf(activeDay)+delta;
+    if(next<0)return showToast('Earliest day'); if(next>=asc.length)return showToast('Latest day');
+    activeDay=asc[next]; const targetOrders=getFilteredDayOrders(p); if(orderIndex>=targetOrders.length)orderIndex=0;
+    openStatusDrawerOrderId=null; renderDayStrip(p); renderOrders(); showToast(`${formatDMY(activeDay)} · #${orderIndex+1}`);
+  }
+  function getFilteredDayOrders(p) {
+    const cat=document.getElementById('categoryFilter').value, st=document.getElementById('statusFilter').value;
+    return (p.orders||[]).filter(o=>(!activeDay||o.date===activeDay)&&(cat==='All'||o.category===cat)&&(st==='All'||(o.status||'Pending')===st)).sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''));
+  }
+  function stepOrder(delta) {
+    const p=data.find(x=>x.id===activePatientId); if(!p)return;
+    const list=getFilteredDayOrders(p); if(!list.length)return;
+    const next=orderIndex+delta;
+    if(next<0)return showToast('First order today'); if(next>=list.length)return showToast('Last order today');
+    orderIndex=next; openStatusDrawerOrderId=null; renderOrders(); showToast(`Order ${orderIndex+1}/${list.length}`);
+  }
+
+  function renderPatients() {
+    const q=document.getElementById('searchInput').value.trim().toLowerCase();
+    const filtered=data.filter(p=>[p.name,p.crNo,p.ipNo,p.bed,p.diagnosis,p.contact].some(v=>(v||'').toLowerCase().includes(q)));
+    const sizeVal=document.getElementById('pageSizeSelect').value;
+    const pageSize=sizeVal==='all'?(filtered.length||1):parseInt(sizeVal,10);
+    const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+    if(currentPage>totalPages)currentPage=totalPages;
+    const pageItems=sizeVal==='all'?filtered:filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
+
+    document.getElementById('patientCount').textContent=`${filtered.length}`;
+    const container=document.getElementById('patientContainer');
+    container.className=viewMode==='list'?'patient-list':viewMode==='strip'?'patient-strip':'patient-grid';
+    if(!pageItems.length){container.innerHTML=`<div class="empty" style="grid-column:1/-1;">No patients. Tap <strong>+ Patient</strong>.</div>`;document.getElementById('paginationBar').innerHTML='';return;}
+    container.innerHTML=pageItems.map(p=>{
+      const orders=p.orders||[], openCnt=orders.filter(o=>(o.status||'Pending')!=='Done').length;
+      const initials=(p.name||'?').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+      const ids=[p.crNo?`CR:${p.crNo}`:'',p.ipNo?`IP:${p.ipNo}`:''].filter(Boolean).join(' · ');
+      return `<div class="patient-card" onclick="openPatient('${p.id}')"><div class="card-cover">${p.photo?`<img src="${p.photo}" alt="${escapeHtml(p.name)}">`:`<div class="avatar-placeholder">${escapeHtml(initials)}</div>`}${p.bed?`<span class="badge-bed">${escapeHtml(p.bed)}</span>`:''}</div><div class="card-body"><div class="card-title">${escapeHtml(p.name)}</div><div class="card-meta">${escapeHtml(ids||'—')}</div><div class="card-meta">${escapeHtml([p.admissionDate?formatDMY(p.admissionDate):'',p.diagnosis].filter(Boolean).join(' · '))}</div><div class="card-footer"><span>📋 ${orders.length}</span><span>⏳ ${openCnt}</span></div></div></div>`;
+    }).join('');
+    const pag=document.getElementById('paginationBar');
+    pag.innerHTML=(sizeVal==='all'||totalPages<=1)?'':`<button class="btn-sm" ${currentPage<=1?'disabled':''} onclick="currentPage--;renderPatients();">←</button><span style="font-size:0.82rem;color:var(--muted);">${currentPage}/${totalPages}</span><button class="btn-sm" ${currentPage>=totalPages?'disabled':''} onclick="currentPage++;renderPatients();">→</button>`;
+  }
+
+  function renderOrders() {
+    const p=data.find(x=>x.id===activePatientId); if(!p)return;
+    const list=getFilteredDayOrders(p), stage=document.getElementById('ordersStage');
+    if(!list.length){stage.innerHTML=`<div class="empty">No orders for ${activeDay?formatDMY(activeDay):'selection'}. Tap <strong>+</strong>.</div>`;return;}
+    if(orderIndex>=list.length)orderIndex=list.length-1;
+    const o=list[orderIndex], status=o.status||'Pending', maxPhotos=Array.isArray(o.maximizedPhotos)?o.maximizedPhotos:[], drawerOpen=openStatusDrawerOrderId===o.id;
+    stage.innerHTML=`
+      <div class="order-card" id="activeOrderCard">
+        <div class="order-top">
+          <div class="order-meta-left">
+            <span class="order-date">${formatDMY(o.date)}</span>
+            <span class="order-counter">${orderIndex+1}/${list.length}</span>
+            <span class="tag">${escapeHtml(o.category)}</span>
+            <button type="button" class="status-pill st-${escapeHtml(status)}" onclick="toggleStatusDrawer('${o.id}')">${status==='Done'?'✓':status==='Withheld'?'⏸':status==='Not Done'?'✕':'⏳'} ${escapeHtml(status)}</button>
+            ${o.doctor?`<span style="color:var(--muted);font-size:0.8rem;">${escapeHtml(o.doctor)}</span>`:''}
+          </div>
+          <button type="button" class="btn-danger icon-btn no-print" onclick="deleteOrder('${o.id}')" title="Delete">🗑</button>
+        </div>
+        <div class="status-drawer ${drawerOpen?'open':''}">
+          <select onchange="updateOrderStatus('${o.id}',this.value)">${['Pending','Done','Not Done','Withheld'].map(opt=>`<option ${opt===status?'selected':''}>${opt}</option>`).join('')}</select>
+          <input type="text" value="${escapeHtml(o.statusNote||'')}" placeholder="Remarks / reason..." onchange="updateOrderStatusNote('${o.id}',this.value)" />
+        </div>
+        ${o.text?`<div class="order-text">${escapeHtml(o.text)}</div>`:''}
+        ${(o.photos&&o.photos.length)?`<div class="photo-grid">${o.photos.map((src,i)=>{const isMax=maxPhotos.includes(i);return `<div class="photo-tile ${isMax?'maximized':'thumb'}" ${!isMax?`onclick="if(!suppressNextPhotoTap) togglePhotoMaximize('${o.id}',${i})"`:''}><div class="photo-controls" onclick="event.stopPropagation()"><button type="button" onclick="togglePhotoMaximize('${o.id}',${i})">${isMax?'⤓':'⤢'}</button>${isMax?`<button type="button" onclick="openLightbox('${src}','${escapeHtml(p.name)} · ${formatDMY(o.date)}')">⛶</button>`:''}</div><img src="${src}" draggable="false" loading="lazy" /></div>`;}).join('')}</div>`:''}
+        ${(o.audios&&o.audios.length)?`<div class="media-list">${o.audios.map(a=>`<div class="media-item"><span>🎙 ${escapeHtml(a.name||'Audio')}</span><audio controls preload="metadata" src="${a.src}"></audio></div>`).join('')}</div>`:''}
+        ${(o.videos&&o.videos.length)?`<div class="video-grid">${o.videos.map(v=>`<div class="video-card"><video controls preload="metadata" src="${v.src}"></video><div class="video-caption">🎬 ${escapeHtml(v.name||'Video')}</div></div>`).join('')}</div>`:''}
+      </div>`;
+    attachFullCardSwipe(document.getElementById('activeOrderCard'));
+  }
+
+  function attachFullCardSwipe(card) {
+    if(!card)return;
+    let sx=0,sy=0,dx=0,dy=0,active=false,swiped=false;
+    card.addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input,audio,video'))return;sx=e.clientX;sy=e.clientY;dx=0;dy=0;active=true;swiped=false;});
+    card.addEventListener('pointermove',e=>{if(!active)return;dx=e.clientX-sx;dy=e.clientY-sy;if(Math.hypot(dx,dy)>12)swiped=true;card.style.transform=`translate(${dx*0.22}px,${dy*0.22}px)`;});
+    const end=()=>{if(!active)return;active=false;card.style.transform='';if(swiped){suppressNextPhotoTap=true;setTimeout(()=>{suppressNextPhotoTap=false;},120);}if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>70){dx>0?stepDay(-1):stepDay(1);}else if(Math.abs(dy)>70){dy<0?stepOrder(1):stepOrder(-1);}};
+    card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+  }
+
+  function toggleStatusDrawer(id){openStatusDrawerOrderId=openStatusDrawerOrderId===id?null:id;renderOrders();}
+  async function togglePhotoMaximize(orderId,idx){const p=data.find(x=>x.id===activePatientId);const o=p?.orders?.find(x=>x.id===orderId);if(!o)return;const s=new Set(o.maximizedPhotos||[]);s.has(idx)?s.delete(idx):s.add(idx);o.maximizedPhotos=[...s];await savePatientRecord(p);renderOrders();}
+  async function updateOrderStatus(orderId,status){const p=data.find(x=>x.id===activePatientId);const o=p?.orders?.find(x=>x.id===orderId);if(!o)return;o.status=status;await savePatientRecord(p);renderOrders();renderPatients();}
+  async function updateOrderStatusNote(orderId,note){const p=data.find(x=>x.id===activePatientId);const o=p?.orders?.find(x=>x.id===orderId);if(!o)return;o.statusNote=note.trim();await savePatientRecord(p);}
+
+  function openPatientModal(patient=null){tempPatientPhoto=patient?patient.photo:null;document.getElementById('patientModalTitle').textContent=patient?'Edit Patient':'Add Patient';['pId','pName','pOccupation','pCrNo','pIpNo','pAge','pGender','pContact','pBed','pAdmissionDate','pAdmissionMode','pAddress','pDiagnosis','pNotes'].forEach(k=>{const prop=k[1].toLowerCase()+k.slice(2);document.getElementById(k).value=patient?(patient[prop]||''):'';});pPhotoPreview.innerHTML=tempPatientPhoto?`<img src="${tempPatientPhoto}">`:'';patientModal.classList.add('open');}
+  function editCurrentPatient(){const p=data.find(x=>x.id===activePatientId);if(p)openPatientModal(p);}
+  async function previewSinglePhoto(e){const f=e.target.files[0];if(!f)return;tempPatientPhoto=await compressDataUrl(await fileToDataUrl(f),650,0.75);pPhotoPreview.innerHTML=`<img src="${tempPatientPhoto}">`;}
+  async function savePatient(e){e.preventDefault();const id=pId.value;const payload={name:pName.value.trim(),occupation:pOccupation.value.trim(),crNo:pCrNo.value.trim(),ipNo:pIpNo.value.trim(),age:pAge.value.trim(),gender:pGender.value,contact:pContact.value.trim(),bed:pBed.value.trim(),admissionDate:pAdmissionDate.value,admissionMode:pAdmissionMode.value,address:pAddress.value.trim(),diagnosis:pDiagnosis.value.trim(),notes:pNotes.value.trim(),photo:tempPatientPhoto};let record;if(id){const i=data.findIndex(x=>x.id===id);record={...data[i],...payload};data[i]=record;}else{record={id:'p_'+Date.now(),...payload,orders:[]};data.unshift(record);}await savePatientRecord(record);closeModal('patientModal');if(activePatientId){renderHeaderPatient(record);renderPatients();}else renderPatients();}
+  async function deleteCurrentPatient(){if(!confirm('Delete patient and all records?'))return;const id=activePatientId;data=data.filter(x=>x.id!==id);if(db){try{await idbDelete(id);}catch{}}showHome();}
+
+  function openOrderModal(){tempOrderPhotos=[];tempOrderAudios=[];tempOrderVideos=[];orderForm.reset();oDate.value=activeDay||new Date().toISOString().split('T')[0];oStatus.value='Pending';oPhotosPreview.innerHTML='';renderTempAudios();renderTempVideos();setRecorderStatus('Ready');orderModal.classList.add('open');}
+  function cancelOrderModal(){stopAudioRecordingIfActive();closeModal('orderModal');}
+  async function previewOrderPhotos(e){for(const f of Array.from(e.target.files))tempOrderPhotos.push(await compressDataUrl(await fileToDataUrl(f),1200,0.74));oPhotosPreview.innerHTML=tempOrderPhotos.map(src=>`<img src="${src}">`).join('');}
+  async function handleAudioFiles(e){for(const f of Array.from(e.target.files))tempOrderAudios.push({name:f.name,src:await fileToDataUrl(f)});renderTempAudios();e.target.value='';}
+  function renderTempAudios(){oAudioPreview.innerHTML=tempOrderAudios.map((a,i)=>`<div class="media-item"><span>${escapeHtml(a.name)}</span><audio controls src="${a.src}"></audio><button type="button" class="btn-danger btn-sm" onclick="tempOrderAudios.splice(${i},1);renderTempAudios();">✕</button></div>`).join('');}
+  async function handleVideoFiles(e){for(const f of Array.from(e.target.files)){if(f.size>100*1048576&&!confirm(`${f.name} is large. Attach anyway?`))continue;tempOrderVideos.push({name:f.name,src:await fileToDataUrl(f)});}renderTempVideos();e.target.value='';}
+  function renderTempVideos(){oVideoPreview.innerHTML=tempOrderVideos.map((v,i)=>`<div class="media-item"><span>🎬 ${escapeHtml(v.name)}</span><button type="button" class="btn-danger btn-sm" onclick="tempOrderVideos.splice(${i},1);renderTempVideos();">✕</button></div>`).join('');}
+  function setRecorderStatus(m){recStatus.textContent=m;}
+  async function toggleRecording(){if(!isRecordingAudio){if(!navigator.mediaDevices?.getUserMedia)return alert('Microphone unavailable.');try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];audioRecorder=new MediaRecorder(stream);audioRecorder.ondataavailable=ev=>{if(ev.data.size>0)audioChunks.push(ev.data);};audioRecorder.onstop=()=>{const blob=new Blob(audioChunks,{type:audioRecorder.mimeType||'audio/webm'});const r=new FileReader();r.onload=()=>{tempOrderAudios.push({name:'Voice '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),src:r.result});renderTempAudios();setRecorderStatus('Saved');};r.readAsDataURL(blob);stream.getTracks().forEach(t=>t.stop());};audioRecorder.start();isRecordingAudio=true;recToggleBtn.textContent='■ Stop';recToggleBtn.classList.add('btn-recording');setRecorderStatus('Recording...');}catch{alert('Mic denied.');}}else stopAudioRecordingIfActive();}
+  function stopAudioRecordingIfActive(){if(isRecordingAudio&&audioRecorder?.state!=='inactive')audioRecorder.stop();isRecordingAudio=false;recToggleBtn.textContent='🎙 Record';recToggleBtn.classList.remove('btn-recording');}
+  async function saveOrder(e){e.preventDefault();stopAudioRecordingIfActive();const p=data.find(x=>x.id===activePatientId);if(!p)return;const text=oText.value.trim();if(!text&&!tempOrderPhotos.length&&!tempOrderAudios.length&&!tempOrderVideos.length)return alert('Add content.');p.orders=p.orders||[];p.orders.push({id:'o_'+Date.now(),date:oDate.value,category:oCategory.value,doctor:oDoctor.value.trim(),status:oStatus.value,statusNote:oStatusNote.value.trim(),text,photos:[...tempOrderPhotos],audios:[...tempOrderAudios],videos:[...tempOrderVideos],maximizedPhotos:[],createdAt:new Date().toISOString()});activeDay=oDate.value;orderIndex=0;await savePatientRecord(p);closeModal('orderModal');renderDayStrip(p);renderOrders();renderPatients();}
+  async function deleteOrder(id){if(!confirm('Delete order?'))return;const p=data.find(x=>x.id===activePatientId);p.orders=p.orders.filter(o=>o.id!==id);await savePatientRecord(p);renderDayStrip(p);renderOrders();renderPatients();}
+
+  async function openCamera(mode){cameraMode=mode;cameraTarget=mode==='photo'&&patientModal.classList.contains('open')?'patient':'order';isRecordingVideo=false;cameraTitle.textContent=mode==='video'?'Record Video':'Capture Photo';cameraActionBtn.textContent=mode==='video'?'● Start Video':'📷 Snap';cameraActionBtn.classList.remove('btn-recording');if(!navigator.mediaDevices?.getUserMedia)return alert('Camera unavailable.');cameraModal.classList.add('open');await startCameraStream();}
+  async function startCameraStream(){stopCameraStream();try{cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode},audio:cameraMode==='video'});cameraVideo.srcObject=cameraStream;}catch{alert('Camera denied.');closeCamera();}}
+  async function switchCamera(){facingMode=facingMode==='environment'?'user':'environment';await startCameraStream();}
+  async function handleCameraAction(){if(cameraMode==='photo'){cameraCanvas.width=cameraVideo.videoWidth||1280;cameraCanvas.height=cameraVideo.videoHeight||720;cameraCanvas.getContext('2d').drawImage(cameraVideo,0,0,cameraCanvas.width,cameraCanvas.height);const comp=await compressDataUrl(cameraCanvas.toDataURL('image/jpeg',0.85),cameraTarget==='patient'?650:1200,0.76);if(cameraTarget==='patient'){tempPatientPhoto=comp;pPhotoPreview.innerHTML=`<img src="${comp}">`;}else{tempOrderPhotos.push(comp);oPhotosPreview.innerHTML=tempOrderPhotos.map(s=>`<img src="${s}">`).join('');}closeCamera();}else if(!isRecordingVideo){videoChunks=[];videoRecorder=new MediaRecorder(cameraStream);videoRecorder.ondataavailable=ev=>{if(ev.data.size>0)videoChunks.push(ev.data);};videoRecorder.onstop=()=>{const blob=new Blob(videoChunks,{type:videoRecorder.mimeType||'video/webm'});const r=new FileReader();r.onload=()=>{tempOrderVideos.push({name:'Clip '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),src:r.result});renderTempVideos();closeCamera();};r.readAsDataURL(blob);};videoRecorder.start();isRecordingVideo=true;cameraActionBtn.textContent='■ Stop Video';cameraActionBtn.classList.add('btn-recording');}else{if(videoRecorder?.state!=='inactive')videoRecorder.stop();isRecordingVideo=false;}}
+  function stopCameraStream(){if(isRecordingVideo&&videoRecorder?.state!=='inactive')videoRecorder.stop();isRecordingVideo=false;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}}
+  function closeCamera(){stopCameraStream();closeModal('cameraModal');}
+
+  function downloadJson(payload,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.download=name;a.click();}
+  function exportAllPatients(){downloadJson({type:'medalbum_all',patients:data},`medalbum-all-${formatDMY(new Date().toISOString().split('T')[0])}.json`);}
+  function exportCurrentPatient(){const p=data.find(x=>x.id===activePatientId);if(!p)return;downloadJson({type:'medalbum_patient',patient:p},`medalbum-${(p.name||'patient').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${p.ipNo||p.crNo||p.id}.json`);}
+  async function mergeIncomingPatients(inc){
+    if(confirm('OK = MERGE, Cancel = REPLACE')){
+      const map=new Map(data.map(p=>[p.id,p]));
+      inc.forEach(p=>{const k=map.has(p.id)?`${p.id}_${Date.now()}_${Math.random().toString(36).slice(2,5)}`:p.id;map.set(k,{...p,id:k});});
+      data=[...map.values()];
+    } else data=inc;
+    if(db)await idbReplaceAll(data);
+    renderPatients();
+    if(activePatientId){const p=data.find(x=>x.id===activePatientId);if(p){renderHeaderPatient(p);renderDayStrip(p);renderOrders();}else showHome();}
+  }
+  function importData(e){
+    const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=async ev=>{
+      try{
+        const parsed=JSON.parse(ev.target.result);
+        const inc=Array.isArray(parsed)?parsed:parsed?.patients||parsed?.type==='medalbum_patient'&&parsed.patient?[parsed.patient]:null;
+        if(!inc)throw 0;
+        await mergeIncomingPatients(inc);
+        showToast(`Imported ${inc.length} patient(s)`);
+      }catch{alert('Invalid JSON.');}
+    };
+    r.readAsText(f);e.target.value='';
+  }
+
+  function closeModal(id){document.getElementById(id).classList.remove('open');}
+  function openLightbox(src,cap){lightboxImg.src=src;lightboxCaption.textContent=cap;lightbox.classList.add('open');}
+  function closeLightbox(){lightbox.classList.remove('open');}
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){closeLightbox();closeModal('detailsPopup');closeShareModal();}
+    if(activePatientId&&!document.querySelector('.modal-backdrop.open')){
+      if(e.key==='ArrowRight')stepDay(-1);if(e.key==='ArrowLeft')stepDay(1);if(e.key==='ArrowUp')stepOrder(1);if(e.key==='ArrowDown')stepOrder(-1);
+    }
+  });
+
+  initStorage();
+</script>
+</body>
+</html>
